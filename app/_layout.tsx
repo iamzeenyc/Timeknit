@@ -28,10 +28,18 @@ export default function RootLayout() {
           }}
         />
         <Stack.Screen
-          name="story/[id]"
+          name="story/[id]/index"
           options={{
             headerShown: false,
             title: "Question Categories",
+            presentation: "card",
+          }}
+        />
+        <Stack.Screen
+          name="story/[id]/edit"
+          options={{
+            headerShown: false,
+            title: "Edit Story",
             presentation: "card",
           }}
         />

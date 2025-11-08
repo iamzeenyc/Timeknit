@@ -44,6 +44,10 @@ export default function QuestionCategoriesScreen() {
     router.push(`/story/${id}/category/${category.id}`);
   };
 
+  const handleEditStory = () => {
+    router.push(`/story/${id}/edit`);
+  };
+
   const renderHeader = () => (
     <View style={styles.header}>
       <TouchableOpacity
@@ -59,6 +63,13 @@ export default function QuestionCategoriesScreen() {
           Choose a category to begin recording memories
         </Text>
       </View>
+
+      <TouchableOpacity
+        style={styles.editButton}
+        onPress={handleEditStory}
+      >
+        <Text style={styles.editButtonText}>✏️ Edit Starter Questions</Text>
+      </TouchableOpacity>
 
       <View style={styles.statsContainer}>
         <View style={styles.statItem}>
@@ -170,6 +181,20 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   backLink: {
+    fontSize: Typography.body,
+    color: Colors.primaryGreen,
+    fontWeight: Typography.semibold,
+  },
+  editButton: {
+    backgroundColor: Colors.cardBackground,
+    borderRadius: BorderRadius.md,
+    padding: Spacing.md,
+    marginBottom: Spacing.lg,
+    borderWidth: 1,
+    borderColor: Colors.primaryGreen,
+    alignItems: 'center',
+  },
+  editButtonText: {
     fontSize: Typography.body,
     color: Colors.primaryGreen,
     fontWeight: Typography.semibold,
