@@ -5,7 +5,7 @@
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { StoryProject } from '@/types/story';
+import { StoryProject, QuestionAnswer } from '@/types/story';
 import { mockStoryProjects } from '@/data/mockStories';
 
 const STORAGE_KEY = '@heritagelink_stories';
@@ -15,6 +15,8 @@ interface StoriesContextType {
   addStory: (story: Omit<StoryProject, 'id' | 'createdAt' | 'lastModified'>) => Promise<void>;
   updateStory: (id: string, updates: Partial<StoryProject>) => Promise<void>;
   deleteStory: (id: string) => Promise<void>;
+  getStory: (id: string) => StoryProject | undefined;
+  saveAnswer: (storyId: string, questionId: string, answer: QuestionAnswer) => Promise<void>;
   loading: boolean;
 }
 
@@ -39,6 +41,17 @@ export function StoriesProvider({ children }: { children: ReactNode }) {
           ...story,
           createdAt: new Date(story.createdAt),
           lastModified: new Date(story.lastModified),
+          // Convert dates in answers
+          answers: story.answers
+            ? Object.entries(story.answers).reduce((acc: any, [key, answer]: [string, any]) => {
+                acc[key] = {
+                  ...answer,
+                  answeredAt: new Date(answer.answeredAt),
+                  lastModified: new Date(answer.lastModified),
+                };
+                return acc;
+              }, {})
+            : undefined,
         }));
         setStories(storiesWithDates);
       } else {
@@ -109,6 +122,34 @@ export function StoriesProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const getStory = (id: string): StoryProject | undefined => {
+    return stories.find(story => story.id === id);
+  };
+
+  const saveAnswer = async (storyId: string, questionId: string, answer: QuestionAnswer) => {
+    try {
+      const story = stories.find(s => s.id === storyId);
+      if (!story) {
+        throw new Error('Story not found');
+      }
+
+      const updatedAnswers = {
+        ...(story.answers || {}),
+        [questionId]: answer,
+      };
+
+      const updates: Partial<StoryProject> = {
+        answers: updatedAnswers,
+        lastModified: new Date(),
+      };
+
+      await updateStory(storyId, updates);
+    } catch (error) {
+      console.error('Error saving answer:', error);
+      throw error;
+    }
+  };
+
   return (
     <StoriesContext.Provider
       value={{
@@ -116,6 +157,8 @@ export function StoriesProvider({ children }: { children: ReactNode }) {
         addStory,
         updateStory,
         deleteStory,
+        getStory,
+        saveAnswer,
         loading,
       }}
     >

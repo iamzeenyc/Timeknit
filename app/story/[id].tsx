@@ -15,15 +15,16 @@ import {
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import CategoryCard from '@/components/CategoryCard';
 import { QUESTION_CATEGORIES, QuestionCategory } from '@/types/category';
-import { mockStoryProjects } from '@/data/mockStories';
+import { useStories } from '@/contexts/StoriesContext';
 import { Colors, Typography, Spacing, BorderRadius } from '@/constants/theme';
 
 export default function QuestionCategoriesScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { getStory } = useStories();
 
   // Find the story project by ID
-  const storyProject = mockStoryProjects.find(project => project.id === id);
+  const storyProject = getStory(id as string);
 
   if (!storyProject) {
     return (

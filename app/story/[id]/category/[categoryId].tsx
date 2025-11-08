@@ -13,14 +13,15 @@ import {
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { QUESTION_CATEGORIES } from '@/types/category';
-import { mockStoryProjects } from '@/data/mockStories';
+import { useStories } from '@/contexts/StoriesContext';
 import { Colors, Typography, Spacing, BorderRadius } from '@/constants/theme';
 
 export default function CategoryQuestionsScreen() {
   const router = useRouter();
   const { id, categoryId } = useLocalSearchParams<{ id: string; categoryId: string }>();
+  const { getStory } = useStories();
 
-  const storyProject = mockStoryProjects.find(project => project.id === id);
+  const storyProject = getStory(id as string);
   const category = QUESTION_CATEGORIES.find(cat => cat.id === categoryId);
 
   return (

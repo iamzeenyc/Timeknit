@@ -97,6 +97,21 @@ export default function NewStoryScreen() {
         ? Math.round((answeredCount / totalQuestions) * 100)
         : 0;
 
+      // Convert answers to QuestionAnswer format
+      const now = new Date();
+      const formattedAnswers: { [questionId: string]: any } = {};
+      Object.entries(answers).forEach(([questionId, answerData]) => {
+        if (answerData.text.trim() || answerData.photoUri) {
+          formattedAnswers[questionId] = {
+            questionId,
+            answer: answerData.text.trim(),
+            photoUris: answerData.photoUri ? [answerData.photoUri] : undefined,
+            answeredAt: now,
+            lastModified: now,
+          };
+        }
+      });
+
       // Create the new story
       await addStory({
         title: storyTitle.trim(),
@@ -105,6 +120,7 @@ export default function NewStoryScreen() {
           ? `Started with ${answeredCount} ${answeredCount === 1 ? 'answer' : 'answers'}`
           : undefined,
         progress,
+        answers: Object.keys(formattedAnswers).length > 0 ? formattedAnswers : undefined,
       });
 
       // Show success message and navigate back
