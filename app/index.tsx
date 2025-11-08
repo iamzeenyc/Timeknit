@@ -1,15 +1,123 @@
-import { Text, View } from "react-native";
+/**
+ * Home Screen - Heritagelink App
+ * Displays list of ongoing story projects and "Start a New Story" button
+ */
 
-export default function Index() {
-  return (
-    <View
-      style={{
-        flex: 1,
-        justifyContent: "center",
-        alignItems: "center",
-      }}
-    >
-      <Text>Start editing</Text>
+import React from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  FlatList,
+  SafeAreaView,
+  StatusBar,
+} from 'react-native';
+import { useRouter } from 'expo-router';
+import StoryCard from '@/components/StoryCard';
+import PrimaryButton from '@/components/PrimaryButton';
+import { mockStoryProjects } from '@/data/mockStories';
+import { StoryProject } from '@/types/story';
+import { Colors, Typography, Spacing } from '@/constants/theme';
+
+export default function HomeScreen() {
+  const router = useRouter();
+
+  const handleStartNewStory = () => {
+    router.push('/new-story');
+  };
+
+  const handleProjectPress = (project: StoryProject) => {
+    // Navigation to project details will be implemented later
+    console.log('Project pressed:', project.id);
+  };
+
+  const renderHeader = () => (
+    <View style={styles.header}>
+      <Text style={styles.title}>Heritagelink</Text>
+      <Text style={styles.subtitle}>
+        Preserve your family&apos;s precious memories
+      </Text>
     </View>
   );
+
+  const renderEmpty = () => (
+    <View style={styles.emptyContainer}>
+      <Text style={styles.emptyText}>
+        No stories yet. Start preserving your family&apos;s legacy today.
+      </Text>
+    </View>
+  );
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <StatusBar barStyle="dark-content" backgroundColor={Colors.background} />
+
+      <FlatList
+        data={mockStoryProjects}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => (
+          <StoryCard
+            project={item}
+            onPress={() => handleProjectPress(item)}
+          />
+        )}
+        ListHeaderComponent={renderHeader}
+        ListEmptyComponent={renderEmpty}
+        contentContainerStyle={styles.listContent}
+        showsVerticalScrollIndicator={false}
+      />
+
+      <View style={styles.footer}>
+        <PrimaryButton
+          title="Start a New Story"
+          onPress={handleStartNewStory}
+        />
+      </View>
+    </SafeAreaView>
+  );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: Colors.background,
+  },
+  listContent: {
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.lg,
+    paddingBottom: Spacing.xl,
+  },
+  header: {
+    marginBottom: Spacing.xl,
+  },
+  title: {
+    fontSize: Typography.heading1,
+    fontWeight: Typography.bold,
+    color: Colors.primaryGreen,
+    marginBottom: Spacing.sm,
+    textAlign: 'center',
+  },
+  subtitle: {
+    fontSize: Typography.body,
+    color: Colors.textSecondary,
+    textAlign: 'center',
+    lineHeight: 22,
+  },
+  emptyContainer: {
+    paddingVertical: Spacing.xxl,
+    alignItems: 'center',
+  },
+  emptyText: {
+    fontSize: Typography.body,
+    color: Colors.textSecondary,
+    textAlign: 'center',
+    lineHeight: 22,
+  },
+  footer: {
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.lg,
+    backgroundColor: Colors.background,
+    borderTopWidth: 1,
+    borderTopColor: Colors.border,
+  },
+});
