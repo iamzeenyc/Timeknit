@@ -37,17 +37,21 @@ export async function transcribeAudio(
   language: string = 'en'
 ): Promise<string> {
   try {
+    console.log('[Newell] Starting transcription for:', audioUri);
+
     // Create FormData for file upload
     const formData = new FormData();
     formData.append('project_id', PROJECT_ID);
 
     // Add audio file
-    // Note: In React Native, we need to handle file upload differently
+    // IMPORTANT: The API expects the field name to be 'audio', not 'audio_file'
     const filename = audioUri.split('/').pop() || 'recording.m4a';
     const match = /\.(\w+)$/.exec(filename);
     const type = match ? `audio/${match[1]}` : 'audio/m4a';
 
-    formData.append('audio_file', {
+    console.log('[Newell] Audio file:', { filename, type, uri: audioUri });
+
+    formData.append('audio', {
       uri: audioUri,
       name: filename,
       type: type,
@@ -57,6 +61,8 @@ export async function transcribeAudio(
     if (language) {
       formData.append('language', language);
     }
+
+    console.log('[Newell] Sending request to:', `${NEWELL_API_URL}/v1/transcribe/audio`);
 
     // Send request to Newell AI
     const response = await fetch(`${NEWELL_API_URL}/v1/transcribe/audio`, {
@@ -68,27 +74,36 @@ export async function transcribeAudio(
       },
     });
 
+    console.log('[Newell] Response status:', response.status);
+
     if (!response.ok) {
+      const responseText = await response.text();
+      console.error('[Newell] Error response:', responseText);
+
       if (response.status === 403) {
         throw new Error('Project validation failed. Please check your project ID.');
       }
       if (response.status === 400) {
-        const errorText = await response.text();
-        throw new Error(`Invalid request: ${errorText}`);
+        throw new Error(`Invalid request: ${responseText}`);
       }
-      throw new Error(`Transcription failed with status: ${response.status}`);
+      if (response.status === 422) {
+        throw new Error(`Validation error: ${responseText}`);
+      }
+      throw new Error(`Transcription failed with status ${response.status}: ${responseText}`);
     }
 
     // Parse response
     const data: TranscribeAudioResponse = await response.json();
+    console.log('[Newell] Response data:', data);
 
     if (!data.success || !data.transcription) {
       throw new Error(data.error || 'Transcription failed - no text returned');
     }
 
+    console.log('[Newell] Transcription successful:', data.transcription.substring(0, 50) + '...');
     return data.transcription;
   } catch (error) {
-    console.error('Newell AI transcription error:', error);
+    console.error('[Newell] Transcription error:', error);
     throw error;
   }
 }

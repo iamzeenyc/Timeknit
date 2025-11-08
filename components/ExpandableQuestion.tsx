@@ -256,6 +256,7 @@ export default function ExpandableQuestion({
 
   const transcribeRecording = async (audioUri: string) => {
     try {
+      console.log('[ExpandableQuestion] Starting transcription for:', audioUri);
       setIsTranscribing(true);
 
       // Send to Newell AI for transcription
@@ -263,23 +264,46 @@ export default function ExpandableQuestion({
 
       // Update the answer field with transcribed text
       if (transcription) {
+        console.log('[ExpandableQuestion] Transcription received, updating answer field');
         // Append to existing text if there is any
         const newText = answer ? `${answer}\n\n${transcription}` : transcription;
         onAnswerChange(newText);
+      } else {
+        console.warn('[ExpandableQuestion] Transcription was empty');
+        Alert.alert(
+          'Transcription Empty',
+          'The transcription service returned no text. Please try speaking more clearly or check your recording.',
+          [{ text: 'OK' }]
+        );
       }
     } catch (error) {
-      console.error('Transcription error:', error);
+      console.error('[ExpandableQuestion] Transcription error:', error);
 
       let errorMessage = 'Failed to transcribe audio. Please try again.';
+      let errorDetails = '';
+
       if (error instanceof Error) {
+        errorDetails = error.message;
+
         if (error.message.includes('Project validation failed')) {
           errorMessage = 'Authentication failed. Please check your app configuration.';
-        } else if (error.message.includes('Invalid request')) {
-          errorMessage = 'Invalid audio format. Please try recording again.';
+        } else if (error.message.includes('Invalid request') || error.message.includes('Validation error')) {
+          errorMessage = 'The audio file format was not accepted. Please try recording again.';
+        } else if (error.message.includes('Network request failed')) {
+          errorMessage = 'Network error. Please check your internet connection and try again.';
+        } else if (error.message.includes('status 500')) {
+          errorMessage = 'Server error. The transcription service is temporarily unavailable. Please try again later.';
         }
       }
 
-      Alert.alert('Transcription Error', errorMessage, [{ text: 'OK' }]);
+      console.error('[ExpandableQuestion] Showing error to user:', errorMessage);
+      console.error('[ExpandableQuestion] Error details:', errorDetails);
+
+      Alert.alert(
+        'Transcription Error',
+        `${errorMessage}\n\nTechnical details: ${errorDetails}`,
+        [{ text: 'OK' }]
+      );
     } finally {
       setIsTranscribing(false);
       setRecordingDuration(0);
