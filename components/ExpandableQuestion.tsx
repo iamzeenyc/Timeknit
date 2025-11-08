@@ -293,16 +293,30 @@ export default function ExpandableQuestion({
           errorMessage = 'Network error. Please check your internet connection and try again.';
         } else if (error.message.includes('status 500')) {
           errorMessage = 'Server error. The transcription service is temporarily unavailable. Please try again later.';
+        } else if (error.message.includes('HTML page instead of transcription')) {
+          errorMessage = 'The transcription service returned an unexpected response. Please check the API configuration.';
+        } else if (error.message.includes('Invalid JSON response')) {
+          errorMessage = 'The transcription service returned an invalid response format. Please check the server logs.';
         }
       }
 
       console.error('[ExpandableQuestion] Showing error to user:', errorMessage);
       console.error('[ExpandableQuestion] Error details:', errorDetails);
 
+      // Show user-friendly message without overwhelming technical details
       Alert.alert(
         'Transcription Error',
-        `${errorMessage}\n\nTechnical details: ${errorDetails}`,
-        [{ text: 'OK' }]
+        errorMessage,
+        [
+          {
+            text: 'View Details',
+            onPress: () => {
+              Alert.alert('Error Details', errorDetails, [{ text: 'OK' }]);
+            },
+            style: 'default'
+          },
+          { text: 'OK', style: 'cancel' }
+        ]
       );
     } finally {
       setIsTranscribing(false);
