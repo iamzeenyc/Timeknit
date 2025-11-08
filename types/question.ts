@@ -11,6 +11,7 @@ export interface StarterQuestion {
 export interface QuestionAnswer {
   questionId: string;
   answer: string;
+  photoUri?: string;
 }
 
 export const STARTER_QUESTIONS: StarterQuestion[] = [

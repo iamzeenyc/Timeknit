@@ -22,8 +22,13 @@ import PrimaryButton from '@/components/PrimaryButton';
 import { STARTER_QUESTIONS } from '@/types/question';
 import { Colors, Typography, Spacing, BorderRadius } from '@/constants/theme';
 
+interface AnswerData {
+  text: string;
+  photoUri?: string;
+}
+
 interface Answers {
-  [questionId: string]: string;
+  [questionId: string]: AnswerData;
 }
 
 export default function NewStoryScreen() {
@@ -32,10 +37,23 @@ export default function NewStoryScreen() {
   const [answers, setAnswers] = useState<Answers>({});
   const [expandedQuestion, setExpandedQuestion] = useState<string | null>(null);
 
-  const handleAnswerChange = (questionId: string, answer: string) => {
+  const handleAnswerChange = (questionId: string, text: string) => {
     setAnswers(prev => ({
       ...prev,
-      [questionId]: answer,
+      [questionId]: {
+        ...prev[questionId],
+        text,
+      },
+    }));
+  };
+
+  const handlePhotoChange = (questionId: string, photoUri: string | undefined) => {
+    setAnswers(prev => ({
+      ...prev,
+      [questionId]: {
+        text: prev[questionId]?.text || '',
+        photoUri,
+      },
     }));
   };
 
@@ -54,13 +72,21 @@ export default function NewStoryScreen() {
       return;
     }
 
-    // In production, this would save to AsyncStorage
-    // For now, we'll just show a success message and navigate back
-    const answeredCount = Object.values(answers).filter(a => a.trim()).length;
+    // Count answered questions (text or photo)
+    const answeredCount = Object.values(answers).filter(
+      a => a.text.trim() || a.photoUri
+    ).length;
+
+    // Count photos attached
+    const photoCount = Object.values(answers).filter(a => a.photoUri).length;
+
+    const photoText = photoCount > 0
+      ? ` and ${photoCount} ${photoCount === 1 ? 'photo' : 'photos'}`
+      : '';
 
     Alert.alert(
       'Story Created!',
-      `"${storyTitle}" has been created with ${answeredCount} starter ${answeredCount === 1 ? 'answer' : 'answers'}.\n\nYou can continue adding more memories anytime.`,
+      `"${storyTitle}" has been created with ${answeredCount} starter ${answeredCount === 1 ? 'answer' : 'answers'}${photoText}.\n\nYou can continue adding more memories anytime.`,
       [
         {
           text: 'Continue',
@@ -123,8 +149,10 @@ export default function NewStoryScreen() {
               <ExpandableQuestion
                 key={question.id}
                 question={question}
-                answer={answers[question.id] || ''}
-                onAnswerChange={(answer) => handleAnswerChange(question.id, answer)}
+                answer={answers[question.id]?.text || ''}
+                photoUri={answers[question.id]?.photoUri}
+                onAnswerChange={(text) => handleAnswerChange(question.id, text)}
+                onPhotoChange={(uri) => handlePhotoChange(question.id, uri)}
                 isExpanded={expandedQuestion === question.id}
                 onToggle={() => handleToggleQuestion(question.id)}
               />
