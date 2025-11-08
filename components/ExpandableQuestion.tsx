@@ -3,7 +3,7 @@
  * Displays a question that expands to show answer input with voice-to-text and photo attachment
  */
 
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   View,
   Text,
@@ -15,10 +15,13 @@ import {
   UIManager,
   Alert,
   Image,
+  ActivityIndicator,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import { Audio } from 'expo-av';
 import { StarterQuestion } from '@/types/question';
 import { Colors, Typography, Spacing, BorderRadius } from '@/constants/theme';
+import { transcribeAudio } from '@/services/newell';
 
 // Enable LayoutAnimation on Android
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
@@ -44,7 +47,27 @@ export default function ExpandableQuestion({
   isExpanded,
   onToggle,
 }: ExpandableQuestionProps) {
-  const [isListening, setIsListening] = useState(false);
+  const [isRecording, setIsRecording] = useState(false);
+  const [isTranscribing, setIsTranscribing] = useState(false);
+  const [recordingDuration, setRecordingDuration] = useState(0);
+  const recordingRef = useRef<Audio.Recording | null>(null);
+  const durationIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      // Stop and cleanup recording if active
+      if (recordingRef.current) {
+        recordingRef.current.stopAndUnloadAsync().catch(console.error);
+        recordingRef.current = null;
+      }
+      // Clear duration timer
+      if (durationIntervalRef.current) {
+        clearInterval(durationIntervalRef.current);
+        durationIntervalRef.current = null;
+      }
+    };
+  }, []);
 
   const requestPermissions = async () => {
     // Request camera permissions
@@ -154,37 +177,120 @@ export default function ExpandableQuestion({
     );
   };
 
-  const handleVoiceInput = async () => {
+  const startRecording = async () => {
     try {
-      // Check if speech recognition is available
-      if (Platform.OS === 'web') {
+      // Request microphone permissions
+      const { status } = await Audio.requestPermissionsAsync();
+
+      if (status !== 'granted') {
         Alert.alert(
-          'Voice Input',
-          'Voice input is not supported on web. Please use the mobile app.'
+          'Microphone Permission Required',
+          'Please enable microphone access in your device settings to use voice input.',
+          [{ text: 'OK' }]
         );
         return;
       }
 
-      // Toggle listening state
-      setIsListening(!isListening);
+      // Configure audio mode for recording
+      await Audio.setAudioModeAsync({
+        allowsRecordingIOS: true,
+        playsInSilentModeIOS: true,
+      });
 
-      // Note: Expo doesn't have built-in speech-to-text
-      // This is a placeholder that shows the UI state
-      // In production, you'd use expo-speech-recognition or a native module
+      // Start recording
+      const recording = new Audio.Recording();
+      await recording.prepareToRecordAsync(Audio.RecordingOptionsPresets.HIGH_QUALITY);
+      await recording.startAsync();
 
-      // For now, we'll show a message to indicate the feature
-      if (!isListening) {
-        Alert.alert(
-          'Voice Input',
-          'Voice input would activate here.\n\n' +
-          'In production, this would use the device\'s native speech recognition.\n\n' +
-          'For now, please type your answer.'
-        );
-        setIsListening(false);
+      recordingRef.current = recording;
+      setIsRecording(true);
+      setRecordingDuration(0);
+
+      // Start duration timer
+      durationIntervalRef.current = setInterval(() => {
+        setRecordingDuration(prev => prev + 1);
+      }, 1000);
+    } catch (error) {
+      console.error('Error starting recording:', error);
+      Alert.alert(
+        'Recording Error',
+        'Failed to start recording. Please try again.',
+        [{ text: 'OK' }]
+      );
+    }
+  };
+
+  const stopRecording = async () => {
+    try {
+      if (!recordingRef.current) return;
+
+      // Stop duration timer
+      if (durationIntervalRef.current) {
+        clearInterval(durationIntervalRef.current);
+        durationIntervalRef.current = null;
+      }
+
+      // Stop recording
+      await recordingRef.current.stopAndUnloadAsync();
+      const uri = recordingRef.current.getURI();
+      recordingRef.current = null;
+      setIsRecording(false);
+
+      if (!uri) {
+        Alert.alert('Recording Error', 'Failed to save recording.');
+        return;
+      }
+
+      // Transcribe the audio
+      await transcribeRecording(uri);
+    } catch (error) {
+      console.error('Error stopping recording:', error);
+      Alert.alert(
+        'Recording Error',
+        'Failed to stop recording. Please try again.',
+        [{ text: 'OK' }]
+      );
+      setIsRecording(false);
+    }
+  };
+
+  const transcribeRecording = async (audioUri: string) => {
+    try {
+      setIsTranscribing(true);
+
+      // Send to Newell AI for transcription
+      const transcription = await transcribeAudio(audioUri);
+
+      // Update the answer field with transcribed text
+      if (transcription) {
+        // Append to existing text if there is any
+        const newText = answer ? `${answer}\n\n${transcription}` : transcription;
+        onAnswerChange(newText);
       }
     } catch (error) {
-      console.error('Voice input error:', error);
-      setIsListening(false);
+      console.error('Transcription error:', error);
+
+      let errorMessage = 'Failed to transcribe audio. Please try again.';
+      if (error instanceof Error) {
+        if (error.message.includes('Project validation failed')) {
+          errorMessage = 'Authentication failed. Please check your app configuration.';
+        } else if (error.message.includes('Invalid request')) {
+          errorMessage = 'Invalid audio format. Please try recording again.';
+        }
+      }
+
+      Alert.alert('Transcription Error', errorMessage, [{ text: 'OK' }]);
+    } finally {
+      setIsTranscribing(false);
+      setRecordingDuration(0);
+    }
+  };
+
+  const handleVoiceInput = async () => {
+    if (isRecording) {
+      await stopRecording();
+    } else {
+      await startRecording();
     }
   };
 
@@ -240,11 +346,35 @@ export default function ExpandableQuestion({
             </View>
           )}
 
+          {/* Transcription Status */}
+          {isTranscribing && (
+            <View style={styles.transcribingContainer}>
+              <ActivityIndicator size="small" color={Colors.primaryGreen} />
+              <Text style={styles.transcribingText}>
+                Transcribing your recording...
+              </Text>
+            </View>
+          )}
+
+          {/* Recording Status */}
+          {isRecording && (
+            <View style={styles.recordingStatusContainer}>
+              <View style={styles.recordingIndicator}>
+                <View style={styles.recordingDot} />
+                <Text style={styles.recordingText}>Recording</Text>
+              </View>
+              <Text style={styles.durationText}>
+                {Math.floor(recordingDuration / 60)}:{(recordingDuration % 60).toString().padStart(2, '0')}
+              </Text>
+            </View>
+          )}
+
           <View style={styles.buttonRow}>
             <TouchableOpacity
               style={styles.photoButton}
               onPress={handleAddPhoto}
               activeOpacity={0.7}
+              disabled={isRecording || isTranscribing}
             >
               <Text style={styles.photoIcon}>📷</Text>
               <Text style={styles.photoButtonText}>
@@ -253,14 +383,25 @@ export default function ExpandableQuestion({
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[styles.micButton, isListening && styles.micButtonActive]}
+              style={[
+                styles.micButton,
+                isRecording && styles.micButtonRecording,
+                isTranscribing && styles.micButtonDisabled,
+              ]}
               onPress={handleVoiceInput}
               activeOpacity={0.7}
+              disabled={isTranscribing}
             >
-              <Text style={styles.micIcon}>🎤</Text>
-              <Text style={styles.micText}>
-                {isListening ? 'Stop' : 'Voice'}
-              </Text>
+              {isTranscribing ? (
+                <ActivityIndicator size="small" color={Colors.cardBackground} />
+              ) : (
+                <>
+                  <Text style={styles.micIcon}>🎤</Text>
+                  <Text style={styles.micText}>
+                    {isRecording ? 'Stop' : 'Voice'}
+                  </Text>
+                </>
+              )}
             </TouchableOpacity>
           </View>
         </View>
@@ -408,9 +549,12 @@ const styles = StyleSheet.create({
     padding: Spacing.md,
     minHeight: 56,
   },
-  micButtonActive: {
-    backgroundColor: Colors.primaryGreen,
-    opacity: 0.8,
+  micButtonRecording: {
+    backgroundColor: '#DC2626', // Red color for recording
+  },
+  micButtonDisabled: {
+    backgroundColor: Colors.border,
+    opacity: 0.6,
   },
   micIcon: {
     fontSize: 20,
@@ -420,5 +564,55 @@ const styles = StyleSheet.create({
     fontSize: Typography.body,
     fontWeight: Typography.semibold,
     color: Colors.cardBackground,
+  },
+  transcribingContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.cardBackground,
+    borderRadius: BorderRadius.md,
+    padding: Spacing.md,
+    marginBottom: Spacing.md,
+    borderWidth: 1,
+    borderColor: Colors.primaryGreen,
+  },
+  transcribingText: {
+    marginLeft: Spacing.sm,
+    fontSize: Typography.body,
+    color: Colors.primaryGreen,
+    fontWeight: Typography.semibold,
+  },
+  recordingStatusContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#FEE2E2', // Light red background
+    borderRadius: BorderRadius.md,
+    padding: Spacing.md,
+    marginBottom: Spacing.md,
+    borderWidth: 1,
+    borderColor: '#DC2626',
+  },
+  recordingIndicator: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  recordingDot: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: '#DC2626',
+    marginRight: Spacing.sm,
+  },
+  recordingText: {
+    fontSize: Typography.body,
+    color: '#DC2626',
+    fontWeight: Typography.semibold,
+  },
+  durationText: {
+    fontSize: Typography.body,
+    color: '#DC2626',
+    fontWeight: Typography.bold,
+    fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
   },
 });
