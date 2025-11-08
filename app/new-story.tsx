@@ -15,12 +15,14 @@ import {
   KeyboardAvoidingView,
   Platform,
   Alert,
+  ActivityIndicator,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import ExpandableQuestion from '@/components/ExpandableQuestion';
 import PrimaryButton from '@/components/PrimaryButton';
 import { STARTER_QUESTIONS } from '@/types/question';
 import { Colors, Typography, Spacing, BorderRadius } from '@/constants/theme';
+import { useStories } from '@/contexts/StoriesContext';
 
 interface AnswerData {
   text: string;
@@ -33,9 +35,11 @@ interface Answers {
 
 export default function NewStoryScreen() {
   const router = useRouter();
+  const { addStory } = useStories();
   const [storyTitle, setStoryTitle] = useState('');
   const [answers, setAnswers] = useState<Answers>({});
   const [expandedQuestion, setExpandedQuestion] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
   const handleAnswerChange = (questionId: string, text: string) => {
     setAnswers(prev => ({
@@ -61,7 +65,7 @@ export default function NewStoryScreen() {
     setExpandedQuestion(prev => prev === questionId ? null : questionId);
   };
 
-  const handleSaveStory = () => {
+  const handleSaveStory = async () => {
     // Validate that a title is provided
     if (!storyTitle.trim()) {
       Alert.alert(
@@ -84,16 +88,46 @@ export default function NewStoryScreen() {
       ? ` and ${photoCount} ${photoCount === 1 ? 'photo' : 'photos'}`
       : '';
 
-    Alert.alert(
-      'Story Created!',
-      `"${storyTitle}" has been created with ${answeredCount} starter ${answeredCount === 1 ? 'answer' : 'answers'}${photoText}.\n\nYou can continue adding more memories anytime.`,
-      [
-        {
-          text: 'Continue',
-          onPress: () => router.back(),
-        },
-      ]
-    );
+    try {
+      setSaving(true);
+
+      // Calculate initial progress based on answered questions
+      const totalQuestions = STARTER_QUESTIONS.length;
+      const progress = totalQuestions > 0
+        ? Math.round((answeredCount / totalQuestions) * 100)
+        : 0;
+
+      // Create the new story
+      await addStory({
+        title: storyTitle.trim(),
+        subject: storyTitle.trim(), // Use title as subject for now
+        description: answeredCount > 0
+          ? `Started with ${answeredCount} ${answeredCount === 1 ? 'answer' : 'answers'}`
+          : undefined,
+        progress,
+      });
+
+      // Show success message and navigate back
+      Alert.alert(
+        'Story Created!',
+        `"${storyTitle}" has been created with ${answeredCount} starter ${answeredCount === 1 ? 'answer' : 'answers'}${photoText}.\n\nYou can continue adding more memories anytime.`,
+        [
+          {
+            text: 'Continue',
+            onPress: () => router.back(),
+          },
+        ]
+      );
+    } catch (error) {
+      console.error('Error saving story:', error);
+      Alert.alert(
+        'Error',
+        'Failed to save the story. Please try again.',
+        [{ text: 'OK' }]
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -162,10 +196,16 @@ export default function NewStoryScreen() {
 
         <View style={styles.footer}>
           <PrimaryButton
-            title="Save Story"
+            title={saving ? "Saving..." : "Save Story"}
             onPress={handleSaveStory}
-            disabled={!storyTitle.trim()}
+            disabled={!storyTitle.trim() || saving}
           />
+          {saving && (
+            <View style={styles.savingIndicator}>
+              <ActivityIndicator size="small" color={Colors.primaryGreen} />
+              <Text style={styles.savingText}>Creating your story...</Text>
+            </View>
+          )}
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -259,5 +299,16 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.background,
     borderTopWidth: 1,
     borderTopColor: Colors.border,
+  },
+  savingIndicator: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: Spacing.md,
+  },
+  savingText: {
+    marginLeft: Spacing.sm,
+    fontSize: Typography.body,
+    color: Colors.textSecondary,
   },
 });
