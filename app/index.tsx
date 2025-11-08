@@ -27,8 +27,7 @@ export default function HomeScreen() {
   };
 
   const handleProjectPress = (project: StoryProject) => {
-    // Navigation to project details will be implemented later
-    console.log('Project pressed:', project.id);
+    router.push(`/story/${project.id}`);
   };
 
   const renderHeader = () => (

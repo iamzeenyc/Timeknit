@@ -26,6 +26,22 @@ export default function RootLayout() {
           presentation: "card",
         }}
       />
+      <Stack.Screen
+        name="story/[id]"
+        options={{
+          headerShown: false,
+          title: "Question Categories",
+          presentation: "card",
+        }}
+      />
+      <Stack.Screen
+        name="story/[id]/category/[categoryId]"
+        options={{
+          headerShown: false,
+          title: "Category Questions",
+          presentation: "card",
+        }}
+      />
     </Stack>
   );
 }
