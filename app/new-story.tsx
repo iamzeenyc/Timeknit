@@ -1,41 +1,145 @@
 /**
- * New Story Screen - Placeholder
- * This screen will be implemented with story creation functionality
+ * Start a New Story Screen
+ * Allows users to create a new story project with starter questions
  */
 
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   SafeAreaView,
   TouchableOpacity,
+  ScrollView,
+  TextInput,
+  KeyboardAvoidingView,
+  Platform,
+  Alert,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Colors, Typography, Spacing } from '@/constants/theme';
+import ExpandableQuestion from '@/components/ExpandableQuestion';
+import PrimaryButton from '@/components/PrimaryButton';
+import { STARTER_QUESTIONS } from '@/types/question';
+import { Colors, Typography, Spacing, BorderRadius } from '@/constants/theme';
+
+interface Answers {
+  [questionId: string]: string;
+}
 
 export default function NewStoryScreen() {
   const router = useRouter();
+  const [storyTitle, setStoryTitle] = useState('');
+  const [answers, setAnswers] = useState<Answers>({});
+  const [expandedQuestion, setExpandedQuestion] = useState<string | null>(null);
+
+  const handleAnswerChange = (questionId: string, answer: string) => {
+    setAnswers(prev => ({
+      ...prev,
+      [questionId]: answer,
+    }));
+  };
+
+  const handleToggleQuestion = (questionId: string) => {
+    setExpandedQuestion(prev => prev === questionId ? null : questionId);
+  };
+
+  const handleSaveStory = () => {
+    // Validate that a title is provided
+    if (!storyTitle.trim()) {
+      Alert.alert(
+        'Title Required',
+        'Please enter a title for your story before saving.',
+        [{ text: 'OK' }]
+      );
+      return;
+    }
+
+    // In production, this would save to AsyncStorage
+    // For now, we'll just show a success message and navigate back
+    const answeredCount = Object.values(answers).filter(a => a.trim()).length;
+
+    Alert.alert(
+      'Story Created!',
+      `"${storyTitle}" has been created with ${answeredCount} starter ${answeredCount === 1 ? 'answer' : 'answers'}.\n\nYou can continue adding more memories anytime.`,
+      [
+        {
+          text: 'Continue',
+          onPress: () => router.back(),
+        },
+      ]
+    );
+  };
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => router.back()}
-          style={styles.backButton}
-        >
-          <Text style={styles.backButtonText}>← Back</Text>
-        </TouchableOpacity>
-      </View>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={styles.keyboardAvoid}
+      >
+        <View style={styles.header}>
+          <TouchableOpacity
+            onPress={() => router.back()}
+            style={styles.backButton}
+          >
+            <Text style={styles.backButtonText}>← Cancel</Text>
+          </TouchableOpacity>
+        </View>
 
-      <View style={styles.content}>
-        <Text style={styles.title}>Start a New Story</Text>
-        <Text style={styles.description}>
-          This is where you&apos;ll begin creating a new story project.
-          {'\n\n'}
-          Story creation features will be implemented here.
-        </Text>
-      </View>
+        <ScrollView
+          style={styles.scrollView}
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={styles.titleSection}>
+            <Text style={styles.pageTitle}>Create a New Story</Text>
+            <Text style={styles.subtitle}>
+              Give your story a title and answer a few starter questions to begin
+              preserving precious memories.
+            </Text>
+
+            <View style={styles.inputContainer}>
+              <Text style={styles.inputLabel}>Story Title</Text>
+              <TextInput
+                style={styles.titleInput}
+                placeholder="e.g., Grandpa Bill's Memories"
+                placeholderTextColor={Colors.textSecondary}
+                value={storyTitle}
+                onChangeText={setStoryTitle}
+                autoCapitalize="words"
+                returnKeyType="done"
+              />
+            </View>
+          </View>
+
+          <View style={styles.questionsSection}>
+            <Text style={styles.sectionTitle}>Starter Questions</Text>
+            <Text style={styles.sectionSubtitle}>
+              Answer any questions that resonate with you. You can always add more
+              later.
+            </Text>
+
+            {STARTER_QUESTIONS.map(question => (
+              <ExpandableQuestion
+                key={question.id}
+                question={question}
+                answer={answers[question.id] || ''}
+                onAnswerChange={(answer) => handleAnswerChange(question.id, answer)}
+                isExpanded={expandedQuestion === question.id}
+                onToggle={() => handleToggleQuestion(question.id)}
+              />
+            ))}
+          </View>
+        </ScrollView>
+
+        <View style={styles.footer}>
+          <PrimaryButton
+            title="Save Story"
+            onPress={handleSaveStory}
+            disabled={!storyTitle.trim()}
+          />
+        </View>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -45,12 +149,16 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: Colors.background,
   },
+  keyboardAvoid: {
+    flex: 1,
+  },
   header: {
     paddingHorizontal: Spacing.lg,
     paddingTop: Spacing.md,
-    paddingBottom: Spacing.md,
+    paddingBottom: Spacing.sm,
     borderBottomWidth: 1,
     borderBottomColor: Colors.border,
+    backgroundColor: Colors.background,
   },
   backButton: {
     paddingVertical: Spacing.sm,
@@ -60,23 +168,68 @@ const styles = StyleSheet.create({
     color: Colors.primaryGreen,
     fontWeight: Typography.semibold,
   },
-  content: {
+  scrollView: {
     flex: 1,
-    paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.xxl,
-    alignItems: 'center',
   },
-  title: {
+  scrollContent: {
+    paddingHorizontal: Spacing.lg,
+    paddingBottom: Spacing.xl,
+  },
+  titleSection: {
+    paddingTop: Spacing.lg,
+    paddingBottom: Spacing.xl,
+  },
+  pageTitle: {
     fontSize: Typography.heading1,
     fontWeight: Typography.bold,
     color: Colors.primaryGreen,
-    marginBottom: Spacing.lg,
-    textAlign: 'center',
+    marginBottom: Spacing.sm,
   },
-  description: {
+  subtitle: {
     fontSize: Typography.body,
     color: Colors.textSecondary,
-    textAlign: 'center',
-    lineHeight: 24,
+    lineHeight: 22,
+    marginBottom: Spacing.xl,
+  },
+  inputContainer: {
+    marginBottom: Spacing.md,
+  },
+  inputLabel: {
+    fontSize: Typography.body,
+    fontWeight: Typography.semibold,
+    color: Colors.textPrimary,
+    marginBottom: Spacing.sm,
+  },
+  titleInput: {
+    backgroundColor: Colors.cardBackground,
+    borderRadius: BorderRadius.md,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    padding: Spacing.md,
+    fontSize: Typography.body,
+    color: Colors.textPrimary,
+    minHeight: 56,
+  },
+  questionsSection: {
+    paddingBottom: Spacing.xl,
+  },
+  sectionTitle: {
+    fontSize: Typography.heading2,
+    fontWeight: Typography.bold,
+    color: Colors.primaryGreen,
+    marginBottom: Spacing.sm,
+  },
+  sectionSubtitle: {
+    fontSize: Typography.body,
+    color: Colors.textSecondary,
+    lineHeight: 22,
+    marginBottom: Spacing.lg,
+  },
+  footer: {
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.lg,
+    backgroundColor: Colors.background,
+    borderTopWidth: 1,
+    borderTopColor: Colors.border,
   },
 });
