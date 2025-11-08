@@ -24,13 +24,14 @@ import PrimaryButton from './PrimaryButton';
 interface AddMemberFormProps {
   onSave: (member: FamilyMemberInput) => void;
   onCancel: () => void;
+  initialData?: FamilyMemberInput;
 }
 
-export default function AddMemberForm({ onSave, onCancel }: AddMemberFormProps) {
-  const [firstName, setFirstName] = useState('');
-  const [lastName, setLastName] = useState('');
-  const [dateOfBirth, setDateOfBirth] = useState<Date | undefined>(undefined);
-  const [photoUri, setPhotoUri] = useState<string | undefined>(undefined);
+export default function AddMemberForm({ onSave, onCancel, initialData }: AddMemberFormProps) {
+  const [firstName, setFirstName] = useState(initialData?.firstName || '');
+  const [lastName, setLastName] = useState(initialData?.lastName || '');
+  const [dateOfBirth, setDateOfBirth] = useState<Date | undefined>(initialData?.dateOfBirth);
+  const [photoUri, setPhotoUri] = useState<string | undefined>(initialData?.photoUri);
   const [showDatePicker, setShowDatePicker] = useState(false);
 
   const requestPermissions = async () => {
