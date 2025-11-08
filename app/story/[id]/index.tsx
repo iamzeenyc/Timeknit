@@ -1,9 +1,9 @@
 /**
  * Question Categories Screen
- * Displays categories of questions for a specific story project
+ * Displays categories of questions for a specific story project with dynamic progress
  */
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   View,
   Text,
@@ -16,6 +16,7 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import CategoryCard from '@/components/CategoryCard';
 import { QUESTION_CATEGORIES, QuestionCategory } from '@/types/category';
 import { useStories } from '@/contexts/StoriesContext';
+import { getQuestionsByCategory } from '@/data/categoryQuestions';
 import { Colors, Typography, Spacing, BorderRadius } from '@/constants/theme';
 
 export default function QuestionCategoriesScreen() {
@@ -25,6 +26,44 @@ export default function QuestionCategoriesScreen() {
 
   // Find the story project by ID
   const storyProject = getStory(id as string);
+
+  // Calculate dynamic progress for each category
+  const categoriesWithProgress = useMemo(() => {
+    if (!storyProject) return QUESTION_CATEGORIES;
+
+    return QUESTION_CATEGORIES.map(category => {
+      const questions = getQuestionsByCategory(category.id);
+      const totalQuestions = questions.length;
+
+      // Count answered questions for this category
+      let answeredQuestions = 0;
+      if (storyProject.answers) {
+        questions.forEach(question => {
+          const answer = storyProject.answers?.[question.id];
+          if (answer && (answer.answer?.trim() || answer.photoUris?.length)) {
+            answeredQuestions++;
+          }
+        });
+      }
+
+      return {
+        ...category,
+        totalQuestions,
+        answeredQuestions,
+      };
+    });
+  }, [storyProject]);
+
+  // Calculate overall progress
+  const overallProgress = useMemo(() => {
+    const totalQuestions = categoriesWithProgress.reduce((sum, cat) => sum + cat.totalQuestions, 0);
+    const totalAnswered = categoriesWithProgress.reduce((sum, cat) => sum + cat.answeredQuestions, 0);
+    return totalQuestions > 0 ? Math.round((totalAnswered / totalQuestions) * 100) : 0;
+  }, [categoriesWithProgress]);
+
+  const handleCategoryPress = (category: QuestionCategory) => {
+    router.push(`/story/${id}/category/${category.id}`);
+  };
 
   if (!storyProject) {
     return (
@@ -38,15 +77,6 @@ export default function QuestionCategoriesScreen() {
       </SafeAreaView>
     );
   }
-
-  const handleCategoryPress = (category: QuestionCategory) => {
-    // Navigate to category questions screen (placeholder for now)
-    router.push(`/story/${id}/category/${category.id}`);
-  };
-
-  const handleEditStory = () => {
-    router.push(`/story/${id}/edit`);
-  };
 
   const renderHeader = () => (
     <View style={styles.header}>
@@ -64,13 +94,6 @@ export default function QuestionCategoriesScreen() {
         </Text>
       </View>
 
-      <TouchableOpacity
-        style={styles.editButton}
-        onPress={handleEditStory}
-      >
-        <Text style={styles.editButtonText}>✏️ Edit Starter Questions</Text>
-      </TouchableOpacity>
-
       <View style={styles.statsContainer}>
         <View style={styles.statItem}>
           <Text style={styles.statValue}>{QUESTION_CATEGORIES.length}</Text>
@@ -78,7 +101,7 @@ export default function QuestionCategoriesScreen() {
         </View>
         <View style={styles.divider} />
         <View style={styles.statItem}>
-          <Text style={styles.statValue}>{storyProject.progress}%</Text>
+          <Text style={styles.statValue}>{overallProgress}%</Text>
           <Text style={styles.statLabel}>Complete</Text>
         </View>
       </View>
@@ -88,7 +111,7 @@ export default function QuestionCategoriesScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <FlatList
-        data={QUESTION_CATEGORIES}
+        data={categoriesWithProgress}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
           <CategoryCard
@@ -181,20 +204,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   backLink: {
-    fontSize: Typography.body,
-    color: Colors.primaryGreen,
-    fontWeight: Typography.semibold,
-  },
-  editButton: {
-    backgroundColor: Colors.cardBackground,
-    borderRadius: BorderRadius.md,
-    padding: Spacing.md,
-    marginBottom: Spacing.lg,
-    borderWidth: 1,
-    borderColor: Colors.primaryGreen,
-    alignItems: 'center',
-  },
-  editButtonText: {
     fontSize: Typography.body,
     color: Colors.primaryGreen,
     fontWeight: Typography.semibold,

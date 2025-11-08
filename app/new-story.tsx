@@ -20,7 +20,7 @@ import {
 import { useRouter } from 'expo-router';
 import ExpandableQuestion from '@/components/ExpandableQuestion';
 import PrimaryButton from '@/components/PrimaryButton';
-import { STARTER_QUESTIONS } from '@/types/question';
+import { GETTING_STARTED_QUESTIONS } from '@/data/categoryQuestions';
 import { Colors, Typography, Spacing, BorderRadius } from '@/constants/theme';
 import { useStories } from '@/contexts/StoriesContext';
 
@@ -92,7 +92,7 @@ export default function NewStoryScreen() {
       setSaving(true);
 
       // Calculate initial progress based on answered questions
-      const totalQuestions = STARTER_QUESTIONS.length;
+      const totalQuestions = GETTING_STARTED_QUESTIONS.length;
       const progress = totalQuestions > 0
         ? Math.round((answeredCount / totalQuestions) * 100)
         : 0;
@@ -104,6 +104,7 @@ export default function NewStoryScreen() {
         if (answerData.text.trim() || answerData.photoUri) {
           formattedAnswers[questionId] = {
             questionId,
+            categoryId: 'getting-started',
             answer: answerData.text.trim(),
             photoUris: answerData.photoUri ? [answerData.photoUri] : undefined,
             answeredAt: now,
@@ -195,10 +196,14 @@ export default function NewStoryScreen() {
               later.
             </Text>
 
-            {STARTER_QUESTIONS.map(question => (
+            {GETTING_STARTED_QUESTIONS.map(question => (
               <ExpandableQuestion
                 key={question.id}
-                question={question}
+                question={{
+                  id: question.id,
+                  question: question.question,
+                  order: question.order,
+                }}
                 answer={answers[question.id]?.text || ''}
                 photoUri={answers[question.id]?.photoUri}
                 onAnswerChange={(text) => handleAnswerChange(question.id, text)}
