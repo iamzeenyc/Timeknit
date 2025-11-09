@@ -13,9 +13,7 @@ import {
   Image,
   Alert,
   ScrollView,
-  Platform,
 } from 'react-native';
-import DateTimePicker from '@react-native-community/datetimepicker';
 import * as ImagePicker from 'expo-image-picker';
 import { FamilyMemberInput } from '@/types/familyMember';
 import { Colors, Typography, Spacing, BorderRadius } from '@/constants/theme';
@@ -30,9 +28,12 @@ interface AddMemberFormProps {
 export default function AddMemberForm({ onSave, onCancel, initialData }: AddMemberFormProps) {
   const [firstName, setFirstName] = useState(initialData?.firstName || '');
   const [lastName, setLastName] = useState(initialData?.lastName || '');
-  const [dateOfBirth, setDateOfBirth] = useState<Date | undefined>(initialData?.dateOfBirth);
+  const [dateOfBirthText, setDateOfBirthText] = useState(
+    initialData?.dateOfBirth
+      ? initialData.dateOfBirth.toISOString().split('T')[0]
+      : ''
+  );
   const [photoUri, setPhotoUri] = useState<string | undefined>(initialData?.photoUri);
-  const [showDatePicker, setShowDatePicker] = useState(false);
 
   const requestPermissions = async () => {
     const cameraPermission = await ImagePicker.requestCameraPermissionsAsync();
@@ -122,11 +123,18 @@ export default function AddMemberForm({ onSave, onCancel, initialData }: AddMemb
     }
   };
 
-  const handleDateChange = (event: any, selectedDate?: Date) => {
-    setShowDatePicker(Platform.OS === 'ios');
-    if (selectedDate) {
-      setDateOfBirth(selectedDate);
+  const parseDateOfBirth = (dateText: string): Date | undefined => {
+    if (!dateText.trim()) return undefined;
+
+    // Parse YYYY-MM-DD format
+    const date = new Date(dateText + 'T00:00:00');
+
+    // Check if date is valid
+    if (isNaN(date.getTime())) {
+      return undefined;
     }
+
+    return date;
   };
 
   const handleSave = () => {
@@ -139,20 +147,34 @@ export default function AddMemberForm({ onSave, onCancel, initialData }: AddMemb
       return;
     }
 
+    // Validate date format if provided
+    if (dateOfBirthText.trim()) {
+      const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+      if (!dateRegex.test(dateOfBirthText)) {
+        Alert.alert(
+          'Invalid Date Format',
+          'Please enter the date in YYYY-MM-DD format (e.g., 1990-01-15).',
+          [{ text: 'OK' }]
+        );
+        return;
+      }
+
+      const parsedDate = parseDateOfBirth(dateOfBirthText);
+      if (!parsedDate) {
+        Alert.alert(
+          'Invalid Date',
+          'Please enter a valid date.',
+          [{ text: 'OK' }]
+        );
+        return;
+      }
+    }
+
     onSave({
       firstName: firstName.trim(),
       lastName: lastName.trim(),
-      dateOfBirth,
+      dateOfBirth: parseDateOfBirth(dateOfBirthText),
       photoUri,
-    });
-  };
-
-  const formatDate = (date?: Date) => {
-    if (!date) return 'Select date';
-    return date.toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
     });
   };
 
@@ -211,31 +233,17 @@ export default function AddMemberForm({ onSave, onCancel, initialData }: AddMemb
         {/* Date of Birth */}
         <View style={styles.section}>
           <Text style={styles.label}>Date of Birth</Text>
-          <TouchableOpacity
-            style={styles.dateButton}
-            onPress={() => setShowDatePicker(true)}
-            activeOpacity={0.7}
-          >
-            <Text
-              style={[
-                styles.dateText,
-                !dateOfBirth && styles.datePlaceholder,
-              ]}
-            >
-              {formatDate(dateOfBirth)}
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        {showDatePicker && (
-          <DateTimePicker
-            value={dateOfBirth || new Date()}
-            mode="date"
-            display="default"
-            onChange={handleDateChange}
-            maximumDate={new Date()}
+          <TextInput
+            style={styles.input}
+            placeholder="YYYY-MM-DD"
+            placeholderTextColor={Colors.textSecondary}
+            value={dateOfBirthText}
+            onChangeText={setDateOfBirthText}
+            keyboardType="numbers-and-punctuation"
+            returnKeyType="done"
+            maxLength={10}
           />
-        )}
+        </View>
 
         {/* Buttons */}
         <View style={styles.buttonContainer}>
@@ -326,22 +334,6 @@ const styles = StyleSheet.create({
     fontSize: Typography.body,
     color: Colors.textPrimary,
     minHeight: 56,
-  },
-  dateButton: {
-    backgroundColor: Colors.cardBackground,
-    borderRadius: BorderRadius.md,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: Spacing.md,
-    minHeight: 56,
-    justifyContent: 'center',
-  },
-  dateText: {
-    fontSize: Typography.body,
-    color: Colors.textPrimary,
-  },
-  datePlaceholder: {
-    color: Colors.textSecondary,
   },
   buttonContainer: {
     flexDirection: 'row',
