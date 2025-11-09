@@ -1,5 +1,5 @@
 /**
- * Home Screen - Heritagelink App
+ * Home Screen - Timeknit App
  * Displays list of ongoing story projects and "Start a New Story" button
  */
 
@@ -34,7 +34,7 @@ export default function HomeScreen() {
 
   const renderHeader = () => (
     <View style={styles.header}>
-      <Text style={styles.title}>Heritagelink</Text>
+      <Text style={styles.title}>Timeknit</Text>
       <Text style={styles.subtitle}>
         Preserve your family&apos;s precious memories
       </Text>

@@ -1,5 +1,5 @@
 /**
- * Family member types for Heritagelink app
+ * Family member types for Timeknit app
  */
 
 export type RelationshipType = 'parent' | 'spouse' | 'child' | 'sibling';

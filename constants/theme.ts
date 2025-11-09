@@ -1,5 +1,5 @@
 /**
- * Heritagelink App Theme
+ * Timeknit App Theme
  * Victorian Library aesthetic - warm, elegant, and timeless
  */
 

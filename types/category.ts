@@ -1,5 +1,5 @@
 /**
- * Question category types for Heritagelink app
+ * Question category types for Timeknit app
  */
 
 export interface QuestionCategory {

@@ -1,5 +1,5 @@
 /**
- * Story project types for Heritagelink app
+ * Story project types for Timeknit app
  */
 
 export interface QuestionAnswer {

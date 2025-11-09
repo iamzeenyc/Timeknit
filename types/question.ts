@@ -1,5 +1,5 @@
 /**
- * Question types for Heritagelink app
+ * Question types for Timeknit app
  */
 
 export interface StarterQuestion {
