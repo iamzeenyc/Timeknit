@@ -18,8 +18,13 @@ export default function TabLayout() {
           borderTopColor: Colors.richWalnut,
           borderTopWidth: 0,
           paddingTop: 8,
-          paddingBottom: 8,
-          height: 65,
+          paddingBottom: 20,
+          height: 75,
+          position: 'absolute',
+          bottom: 10,
+          left: 10,
+          right: 10,
+          borderRadius: 16,
         },
         tabBarLabelStyle: {
           fontSize: Typography.caption,
@@ -35,6 +40,19 @@ export default function TabLayout() {
           tabBarIcon: ({ color, focused }) => (
             <Feather
               name="book-open"
+              size={24}
+              color={focused ? Colors.antiqueGold : Colors.textSecondary}
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="book"
+        options={{
+          title: 'Book',
+          tabBarIcon: ({ color, focused }) => (
+            <Feather
+              name="book"
               size={24}
               color={focused ? Colors.antiqueGold : Colors.textSecondary}
             />

@@ -338,22 +338,39 @@ export default function ExpandableQuestion({
     onToggle();
   };
 
+  const hasAnswer = answer && answer.trim().length > 0;
+  const previewText = hasAnswer ? answer.split('\n')[0].substring(0, 80) + (answer.length > 80 ? '...' : '') : '';
+
   return (
     <View style={styles.container}>
       <TouchableOpacity
-        style={[styles.questionButton, isExpanded && styles.questionButtonExpanded]}
+        style={[
+          styles.questionButton,
+          isExpanded && styles.questionButtonExpanded,
+          hasAnswer && !isExpanded && styles.questionButtonAnswered,
+        ]}
         onPress={toggleExpanded}
         activeOpacity={0.7}
       >
         <View style={styles.questionHeader}>
           <Text style={styles.questionNumber}>{question.order}</Text>
-          <Text style={styles.questionText}>{question.question}</Text>
-          <View style={styles.headerRight}>
-            {photoUri && !isExpanded && (
-              <View style={styles.photoIndicator}>
-                <Feather name="image" size={14} color={Colors.antiqueGold} />
+          <View style={styles.questionTextContainer}>
+            <Text style={styles.questionText}>{question.question}</Text>
+            {hasAnswer && !isExpanded && (
+              <View style={styles.previewContainer}>
+                {photoUri && (
+                  <Image
+                    source={{ uri: photoUri }}
+                    style={styles.thumbnailPreview}
+                  />
+                )}
+                <Text style={styles.previewText} numberOfLines={2}>
+                  {previewText}
+                </Text>
               </View>
             )}
+          </View>
+          <View style={styles.headerRight}>
             <Text style={styles.chevron}>{isExpanded ? '−' : '+'}</Text>
           </View>
         </View>
@@ -469,9 +486,14 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 0,
     borderBottomWidth: 0,
   },
+  questionButtonAnswered: {
+    backgroundColor: Colors.background,
+    borderColor: Colors.antiqueGold,
+    borderWidth: 2,
+  },
   questionHeader: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     padding: Spacing.md,
   },
   questionNumber: {
@@ -480,17 +502,41 @@ const styles = StyleSheet.create({
     color: Colors.accentGold,
     marginRight: Spacing.md,
     minWidth: 24,
+    paddingTop: 2,
+  },
+  questionTextContainer: {
+    flex: 1,
   },
   questionText: {
-    flex: 1,
     fontSize: Typography.body,
     color: Colors.textPrimary,
     lineHeight: 22,
+    marginBottom: Spacing.xs,
+  },
+  previewContainer: {
+    marginTop: Spacing.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  thumbnailPreview: {
+    width: 50,
+    height: 50,
+    borderRadius: BorderRadius.sm,
+    backgroundColor: Colors.border,
+  },
+  previewText: {
+    flex: 1,
+    fontSize: Typography.caption,
+    color: Colors.textSecondary,
+    lineHeight: 18,
+    fontStyle: 'italic',
   },
   headerRight: {
     flexDirection: 'row',
     alignItems: 'center',
     marginLeft: Spacing.sm,
+    paddingTop: 2,
   },
   photoIndicator: {
     backgroundColor: Colors.accentGold,
