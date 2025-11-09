@@ -14,6 +14,7 @@ import {
   Alert,
   ScrollView,
 } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { FamilyMemberInput } from '@/types/familyMember';
 import { Colors, Typography, Spacing, BorderRadius } from '@/constants/theme';
@@ -214,7 +215,7 @@ export default function AddMemberForm({ onSave, onCancel, initialData }: AddMemb
               <Image source={{ uri: photoUri }} style={styles.photoPreview} />
             ) : (
               <View style={styles.photoPlaceholder}>
-                <Text style={styles.photoPlaceholderIcon}>📷</Text>
+                <Feather name="camera" size={32} color={Colors.richWalnut} />
                 <Text style={styles.photoPlaceholderText}>Add Photo</Text>
               </View>
             )}
@@ -257,8 +258,27 @@ export default function AddMemberForm({ onSave, onCancel, initialData }: AddMemb
             placeholder="MM-DD-YYYY"
             placeholderTextColor={Colors.textSecondary}
             value={dateOfBirthText}
-            onChangeText={setDateOfBirthText}
-            keyboardType="numbers-and-punctuation"
+            onChangeText={(text) => {
+              // Remove all non-numeric characters
+              const numericOnly = text.replace(/[^0-9]/g, '');
+
+              // Auto-format as MM-DD-YYYY
+              let formatted = numericOnly;
+              if (numericOnly.length >= 2) {
+                formatted = numericOnly.slice(0, 2);
+                if (numericOnly.length >= 4) {
+                  formatted += '-' + numericOnly.slice(2, 4);
+                  if (numericOnly.length >= 5) {
+                    formatted += '-' + numericOnly.slice(4, 8);
+                  }
+                } else if (numericOnly.length > 2) {
+                  formatted += '-' + numericOnly.slice(2);
+                }
+              }
+
+              setDateOfBirthText(formatted);
+            }}
+            keyboardType="numeric"
             returnKeyType="done"
             maxLength={10}
           />
@@ -332,12 +352,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
-    borderColor: Colors.primaryGreen,
+    borderColor: Colors.richWalnut,
     borderStyle: 'dashed',
-  },
-  photoPlaceholderIcon: {
-    fontSize: 32,
-    marginBottom: Spacing.sm,
+    gap: Spacing.sm,
   },
   photoPlaceholderText: {
     fontSize: Typography.caption,

@@ -17,6 +17,7 @@ import {
   Image,
   ActivityIndicator,
 } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { Audio } from 'expo-av';
 import { StarterQuestion } from '@/types/question';
@@ -350,7 +351,7 @@ export default function ExpandableQuestion({
           <View style={styles.headerRight}>
             {photoUri && !isExpanded && (
               <View style={styles.photoIndicator}>
-                <Text style={styles.photoIndicatorText}>📷</Text>
+                <Feather name="image" size={14} color={Colors.antiqueGold} />
               </View>
             )}
             <Text style={styles.chevron}>{isExpanded ? '−' : '+'}</Text>
@@ -414,7 +415,7 @@ export default function ExpandableQuestion({
               activeOpacity={0.7}
               disabled={isRecording || isTranscribing}
             >
-              <Text style={styles.photoIcon}>📷</Text>
+              <Feather name="camera" size={18} color={Colors.richWalnut} />
               <Text style={styles.photoButtonText}>
                 {photoUri ? 'Change Photo' : 'Add Photo'}
               </Text>
@@ -434,7 +435,11 @@ export default function ExpandableQuestion({
                 <ActivityIndicator size="small" color={Colors.cardBackground} />
               ) : (
                 <>
-                  <Text style={styles.micIcon}>🎤</Text>
+                  <Feather
+                    name="mic"
+                    size={18}
+                    color={Colors.cardBackground}
+                  />
                   <Text style={styles.micText}>
                     {isRecording ? 'Stop' : 'Voice'}
                   </Text>
@@ -496,12 +501,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginRight: Spacing.sm,
   },
-  photoIndicatorText: {
-    fontSize: 14,
-  },
   chevron: {
     fontSize: 24,
-    color: Colors.primaryGreen,
+    color: Colors.richWalnut,
     fontWeight: Typography.bold,
     minWidth: 24,
     textAlign: 'center',
@@ -563,14 +565,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: Colors.accentGold,
+    backgroundColor: Colors.richWalnut,
     borderRadius: BorderRadius.md,
     padding: Spacing.md,
     minHeight: 56,
-  },
-  photoIcon: {
-    fontSize: 20,
-    marginRight: Spacing.sm,
+    gap: Spacing.sm,
   },
   photoButtonText: {
     fontSize: Typography.body,
@@ -582,10 +581,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: Colors.primaryGreen,
+    backgroundColor: Colors.richWalnut,
     borderRadius: BorderRadius.md,
     padding: Spacing.md,
     minHeight: 56,
+    gap: Spacing.sm,
   },
   micButtonRecording: {
     backgroundColor: '#DC2626', // Red color for recording
@@ -593,10 +593,6 @@ const styles = StyleSheet.create({
   micButtonDisabled: {
     backgroundColor: Colors.border,
     opacity: 0.6,
-  },
-  micIcon: {
-    fontSize: 20,
-    marginRight: Spacing.sm,
   },
   micText: {
     fontSize: Typography.body,

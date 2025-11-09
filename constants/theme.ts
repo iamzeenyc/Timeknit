@@ -1,21 +1,25 @@
 /**
  * Heritagelink App Theme
- * A warm, timeless, and high-end visual theme
+ * Victorian Library aesthetic - warm, elegant, and timeless
  */
 
 export const Colors = {
-  // Primary palette
-  background: '#FFF8F0', // Warm off-white cream
-  primaryGreen: '#2C5F4F', // Deep heritage green
-  textPrimary: '#3A3A3A', // Soft dark charcoal
-  accentGold: '#D4AF37', // Gentle warm gold
+  // Victorian Library palette
+  background: '#F5E6D3', // Soft Parchment Tan
+  richWalnut: '#3E2723', // Deep Rich Walnut Brown
+  textPrimary: '#2C3539', // Faded Ink (dark charcoal-blue)
+  antiqueGold: '#C9A961', // Antique Gold
 
   // Supporting colors
-  cardBackground: '#FFFFFF',
-  cardShadow: 'rgba(44, 95, 79, 0.08)',
-  border: '#E8DED2',
-  textSecondary: '#6B6B6B',
+  cardBackground: '#FAF3E8', // Lighter parchment for cards
+  cardShadow: 'rgba(62, 39, 35, 0.12)',
+  border: '#D4C4B0',
+  textSecondary: '#5C5C5C',
   disabled: '#B8B8B8',
+
+  // Legacy aliases for backward compatibility
+  primaryGreen: '#3E2723', // Maps to richWalnut
+  accentGold: '#C9A961', // Maps to antiqueGold
 } as const;
 
 export const Typography = {
@@ -66,7 +70,7 @@ export const Shadows = {
     elevation: 3,
   },
   button: {
-    shadowColor: Colors.primaryGreen,
+    shadowColor: Colors.richWalnut,
     shadowOffset: {
       width: 0,
       height: 4,

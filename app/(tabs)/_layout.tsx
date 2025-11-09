@@ -3,7 +3,7 @@
  */
 
 import { Tabs } from 'expo-router';
-import { Text } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { Colors, Typography } from '@/constants/theme';
 
 export default function TabLayout() {
@@ -11,12 +11,12 @@ export default function TabLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: Colors.primaryGreen,
+        tabBarActiveTintColor: Colors.antiqueGold,
         tabBarInactiveTintColor: Colors.textSecondary,
         tabBarStyle: {
-          backgroundColor: Colors.cardBackground,
-          borderTopColor: Colors.border,
-          borderTopWidth: 1,
+          backgroundColor: Colors.richWalnut,
+          borderTopColor: Colors.richWalnut,
+          borderTopWidth: 0,
           paddingTop: 8,
           paddingBottom: 8,
           height: 65,
@@ -32,10 +32,12 @@ export default function TabLayout() {
         name="index"
         options={{
           title: 'Stories',
-          tabBarIcon: ({ color }) => (
-            <Text style={{ fontSize: 24, opacity: color === Colors.primaryGreen ? 1 : 0.6 }}>
-              📖
-            </Text>
+          tabBarIcon: ({ color, focused }) => (
+            <Feather
+              name="book-open"
+              size={24}
+              color={focused ? Colors.antiqueGold : Colors.textSecondary}
+            />
           ),
         }}
       />
@@ -43,10 +45,12 @@ export default function TabLayout() {
         name="family-tree"
         options={{
           title: 'Family Tree',
-          tabBarIcon: ({ color }) => (
-            <Text style={{ fontSize: 24, opacity: color === Colors.primaryGreen ? 1 : 0.6 }}>
-              🌳
-            </Text>
+          tabBarIcon: ({ color, focused }) => (
+            <Feather
+              name="git-branch"
+              size={24}
+              color={focused ? Colors.antiqueGold : Colors.textSecondary}
+            />
           ),
         }}
       />
