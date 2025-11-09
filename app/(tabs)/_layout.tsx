@@ -2,6 +2,7 @@
  * Bottom Tab Navigation Layout
  */
 
+import { View } from 'react-native';
 import { Tabs } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { Colors, Typography } from '@/constants/theme';
@@ -18,19 +19,25 @@ export default function TabLayout() {
           borderTopColor: Colors.richWalnut,
           borderTopWidth: 0,
           paddingTop: 8,
-          paddingBottom: 20,
-          height: 75,
+          paddingBottom: 8,
+          height: 65,
           position: 'absolute',
-          bottom: 10,
-          left: 10,
-          right: 10,
-          borderRadius: 16,
+          bottom: 0,
+          left: 0,
+          right: 0,
+          borderRadius: 0,
         },
         tabBarLabelStyle: {
           fontSize: Typography.caption,
           fontWeight: Typography.semibold,
           marginTop: 4,
         },
+        tabBarBackground: () => (
+          <View style={{
+            flex: 1,
+            backgroundColor: Colors.richWalnut,
+          }} />
+        ),
       }}
     >
       <Tabs.Screen

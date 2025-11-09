@@ -14,8 +14,9 @@ import { Colors, Typography, Spacing } from '@/constants/theme';
 
 export default function BookScreen() {
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.content}>
+    <View style={styles.outerContainer}>
+      <SafeAreaView style={styles.container}>
+        <View style={styles.content}>
         <View style={styles.iconContainer}>
           <Feather name="book" size={80} color={Colors.antiqueGold} />
         </View>
@@ -33,15 +34,21 @@ export default function BookScreen() {
         <Text style={styles.description}>
           Your family&apos;s memories and stories will soon be beautifully compiled into a treasured keepsake book.
         </Text>
-      </View>
-    </SafeAreaView>
+        </View>
+      </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  outerContainer: {
+    flex: 1,
+    backgroundColor: Colors.richWalnut,
+  },
   container: {
     flex: 1,
     backgroundColor: Colors.background,
+    marginBottom: 65, // Tab bar height
   },
   content: {
     flex: 1,

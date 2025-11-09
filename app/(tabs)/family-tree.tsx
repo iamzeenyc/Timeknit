@@ -267,12 +267,13 @@ export default function FamilyTreeScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      {members.length === 0
-        ? renderEmptyState()
-        : hasRelationships
-        ? renderTreeView()
-        : renderGridView()}
+    <View style={styles.outerContainer}>
+      <SafeAreaView style={styles.container}>
+        {members.length === 0
+          ? renderEmptyState()
+          : hasRelationships
+          ? renderTreeView()
+          : renderGridView()}
 
       <Modal
         visible={showAddMemberModal}
@@ -322,14 +323,20 @@ export default function FamilyTreeScreen() {
         onAddNew={handleAddNewFromSelection}
         onClose={() => setShowMemberSelection(false)}
       />
-    </SafeAreaView>
+      </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  outerContainer: {
+    flex: 1,
+    backgroundColor: Colors.richWalnut,
+  },
   container: {
     flex: 1,
     backgroundColor: Colors.background,
+    marginBottom: 65, // Tab bar height
   },
   emptyContainer: {
     flex: 1,
@@ -403,7 +410,7 @@ const styles = StyleSheet.create({
   },
   fab: {
     position: 'absolute',
-    bottom: Spacing.lg,
+    bottom: 85, // Tab bar height (65) + spacing (20)
     right: Spacing.lg,
     width: 64,
     height: 64,

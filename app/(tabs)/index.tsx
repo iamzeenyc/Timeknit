@@ -51,48 +51,57 @@ export default function HomeScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={Colors.primaryGreen} />
-          <Text style={styles.loadingText}>Loading stories...</Text>
-        </View>
-      </SafeAreaView>
+      <View style={styles.container}>
+        <SafeAreaView style={styles.safeArea}>
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color={Colors.primaryGreen} />
+            <Text style={styles.loadingText}>Loading stories...</Text>
+          </View>
+        </SafeAreaView>
+      </View>
     );
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor={Colors.background} />
 
-      <FlatList
-        data={stories}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <StoryCard
-            project={item}
-            onPress={() => handleProjectPress(item)}
-          />
-        )}
-        ListHeaderComponent={renderHeader}
-        ListEmptyComponent={renderEmpty}
-        contentContainerStyle={styles.listContent}
-        showsVerticalScrollIndicator={false}
-      />
-
-      <View style={styles.footer}>
-        <PrimaryButton
-          title="Start a New Story"
-          onPress={handleStartNewStory}
+      <SafeAreaView style={styles.safeArea}>
+        <FlatList
+          data={stories}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => (
+            <StoryCard
+              project={item}
+              onPress={() => handleProjectPress(item)}
+            />
+          )}
+          ListHeaderComponent={renderHeader}
+          ListEmptyComponent={renderEmpty}
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
         />
-      </View>
-    </SafeAreaView>
+
+        <View style={styles.footer}>
+          <PrimaryButton
+            title="Start a New Story"
+            onPress={handleStartNewStory}
+          />
+        </View>
+      </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: Colors.richWalnut,
+  },
+  safeArea: {
+    flex: 1,
     backgroundColor: Colors.background,
+    marginBottom: 65, // Tab bar height
   },
   listContent: {
     paddingHorizontal: Spacing.lg,
