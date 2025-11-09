@@ -83,18 +83,27 @@ export function calculateTreeLayout(
 
   // Layout from each root and combine
   const allNodes: TreeNode[] = [];
+  const processedGlobal = new Set<string>();
   let currentX = HORIZONTAL_SPACING;
 
   roots.forEach((root) => {
+    // Skip if this root was already processed as part of another subtree
+    if (processedGlobal.has(root.id)) {
+      return;
+    }
+
     const processed = new Set<string>();
     const rootNodes = layoutFromRoot(root, graph, processed);
 
-    // Offset nodes by currentX
+    // Offset nodes by currentX and track globally processed nodes
     rootNodes.forEach((node) => {
-      allNodes.push({
-        ...node,
-        x: node.x + currentX,
-      });
+      if (!processedGlobal.has(node.member.id)) {
+        allNodes.push({
+          ...node,
+          x: node.x + currentX,
+        });
+        processedGlobal.add(node.member.id);
+      }
     });
 
     // Calculate the width of this subtree
@@ -102,7 +111,16 @@ export function calculateTreeLayout(
     currentX = maxX + CARD_WIDTH + HORIZONTAL_SPACING * 2;
   });
 
-  return allNodes;
+  // Final deduplication pass - ensure each member appears only once
+  // This is the ultimate safeguard against any duplication bugs
+  const uniqueNodes = new Map<string, TreeNode>();
+  allNodes.forEach((node) => {
+    if (!uniqueNodes.has(node.member.id)) {
+      uniqueNodes.set(node.member.id, node);
+    }
+  });
+
+  return Array.from(uniqueNodes.values());
 }
 
 function layoutFromRoot(
