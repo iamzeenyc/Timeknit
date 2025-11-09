@@ -30,7 +30,13 @@ export default function AddMemberForm({ onSave, onCancel, initialData }: AddMemb
   const [lastName, setLastName] = useState(initialData?.lastName || '');
   const [dateOfBirthText, setDateOfBirthText] = useState(
     initialData?.dateOfBirth
-      ? initialData.dateOfBirth.toISOString().split('T')[0]
+      ? (() => {
+          const date = initialData.dateOfBirth;
+          const month = String(date.getMonth() + 1).padStart(2, '0');
+          const day = String(date.getDate()).padStart(2, '0');
+          const year = date.getFullYear();
+          return `${month}-${day}-${year}`;
+        })()
       : ''
   );
   const [photoUri, setPhotoUri] = useState<string | undefined>(initialData?.photoUri);
@@ -126,11 +132,24 @@ export default function AddMemberForm({ onSave, onCancel, initialData }: AddMemb
   const parseDateOfBirth = (dateText: string): Date | undefined => {
     if (!dateText.trim()) return undefined;
 
-    // Parse YYYY-MM-DD format
-    const date = new Date(dateText + 'T00:00:00');
+    // Parse MM-DD-YYYY format
+    const parts = dateText.split('-');
+    if (parts.length !== 3) return undefined;
 
-    // Check if date is valid
-    if (isNaN(date.getTime())) {
+    const month = parseInt(parts[0], 10);
+    const day = parseInt(parts[1], 10);
+    const year = parseInt(parts[2], 10);
+
+    // Create date (month is 0-indexed in JavaScript Date)
+    const date = new Date(year, month - 1, day);
+
+    // Check if date is valid by verifying the components match
+    if (
+      isNaN(date.getTime()) ||
+      date.getMonth() !== month - 1 ||
+      date.getDate() !== day ||
+      date.getFullYear() !== year
+    ) {
       return undefined;
     }
 
@@ -149,11 +168,11 @@ export default function AddMemberForm({ onSave, onCancel, initialData }: AddMemb
 
     // Validate date format if provided
     if (dateOfBirthText.trim()) {
-      const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+      const dateRegex = /^\d{2}-\d{2}-\d{4}$/;
       if (!dateRegex.test(dateOfBirthText)) {
         Alert.alert(
           'Invalid Date Format',
-          'Please enter the date in YYYY-MM-DD format (e.g., 1990-01-15).',
+          'Please enter the date in MM-DD-YYYY format (e.g., 01-15-1990).',
           [{ text: 'OK' }]
         );
         return;
@@ -235,7 +254,7 @@ export default function AddMemberForm({ onSave, onCancel, initialData }: AddMemb
           <Text style={styles.label}>Date of Birth</Text>
           <TextInput
             style={styles.input}
-            placeholder="YYYY-MM-DD"
+            placeholder="MM-DD-YYYY"
             placeholderTextColor={Colors.textSecondary}
             value={dateOfBirthText}
             onChangeText={setDateOfBirthText}
