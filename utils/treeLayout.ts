@@ -120,30 +120,42 @@ function layoutFromRoot(
   while (queue.length > 0) {
     const { id, level } = queue.shift()!;
 
+    // Only add to level if not already in this level
     if (!levels.has(level)) {
       levels.set(level, []);
     }
-    levels.get(level)!.push(id);
+
+    // Check if this member is already in this level to prevent duplicates
+    const currentLevel = levels.get(level)!;
+    if (!currentLevel.includes(id)) {
+      currentLevel.push(id);
+    }
 
     const node = graph[id];
 
     // Add spouse at same level
     if (node.spouse && !processed.has(node.spouse)) {
       processed.add(node.spouse);
-      levels.get(level)!.push(node.spouse);
+      if (!currentLevel.includes(node.spouse)) {
+        currentLevel.push(node.spouse);
+      }
     }
 
     // Add siblings at same level
     node.siblings.forEach((siblingId) => {
       if (!processed.has(siblingId)) {
         processed.add(siblingId);
-        levels.get(level)!.push(siblingId);
+        if (!currentLevel.includes(siblingId)) {
+          currentLevel.push(siblingId);
+        }
 
         // Also add the sibling's spouse if they have one
         const siblingNode = graph[siblingId];
         if (siblingNode && siblingNode.spouse && !processed.has(siblingNode.spouse)) {
           processed.add(siblingNode.spouse);
-          levels.get(level)!.push(siblingNode.spouse);
+          if (!currentLevel.includes(siblingNode.spouse)) {
+            currentLevel.push(siblingNode.spouse);
+          }
         }
       }
     });
