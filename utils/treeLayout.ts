@@ -133,6 +133,21 @@ function layoutFromRoot(
       levels.get(level)!.push(node.spouse);
     }
 
+    // Add siblings at same level
+    node.siblings.forEach((siblingId) => {
+      if (!processed.has(siblingId)) {
+        processed.add(siblingId);
+        levels.get(level)!.push(siblingId);
+
+        // Also add the sibling's spouse if they have one
+        const siblingNode = graph[siblingId];
+        if (siblingNode && siblingNode.spouse && !processed.has(siblingNode.spouse)) {
+          processed.add(siblingNode.spouse);
+          levels.get(level)!.push(siblingNode.spouse);
+        }
+      }
+    });
+
     // Add children at next level
     node.children.forEach((childId) => {
       if (!processed.has(childId)) {
@@ -203,6 +218,22 @@ export function calculateConnectingLines(
           y2: toCenterY,
           type: 'spouse',
         });
+        break;
+      case 'sibling':
+        // Only draw sibling connection if they're on the same level
+        if (from.level === to.level) {
+          // Horizontal line between siblings (above their cards)
+          const minX = Math.min(fromCenterX, toCenterX);
+          const maxX = Math.max(fromCenterX, toCenterX);
+          const y = fromCenterY - CARD_HEIGHT / 3;
+          lines.push({
+            x1: minX,
+            y1: y,
+            x2: maxX,
+            y2: y,
+            type: 'sibling',
+          });
+        }
         break;
     }
   });

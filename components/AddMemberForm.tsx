@@ -13,10 +13,12 @@ import {
   Image,
   Alert,
   ScrollView,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
-import { FamilyMemberInput } from '@/types/familyMember';
+import { FamilyMember, FamilyMemberInput, Relationship } from '@/types/familyMember';
 import { Colors, Typography, Spacing, BorderRadius } from '@/constants/theme';
 import PrimaryButton from './PrimaryButton';
 
@@ -24,9 +26,21 @@ interface AddMemberFormProps {
   onSave: (member: FamilyMemberInput) => void;
   onCancel: () => void;
   initialData?: FamilyMemberInput;
+  editingMemberId?: string;
+  allMembers?: FamilyMember[];
+  relationships?: Relationship[];
+  onRemoveRelationship?: (relationshipId: string) => void;
 }
 
-export default function AddMemberForm({ onSave, onCancel, initialData }: AddMemberFormProps) {
+export default function AddMemberForm({
+  onSave,
+  onCancel,
+  initialData,
+  editingMemberId,
+  allMembers = [],
+  relationships = [],
+  onRemoveRelationship,
+}: AddMemberFormProps) {
   const [firstName, setFirstName] = useState(initialData?.firstName || '');
   const [lastName, setLastName] = useState(initialData?.lastName || '');
   const [dateOfBirthText, setDateOfBirthText] = useState(
@@ -41,6 +55,42 @@ export default function AddMemberForm({ onSave, onCancel, initialData }: AddMemb
       : ''
   );
   const [photoUri, setPhotoUri] = useState<string | undefined>(initialData?.photoUri);
+
+  // Get relationships for the current member
+  const getMemberRelationships = () => {
+    if (!editingMemberId) return { parents: [], spouses: [], children: [], siblings: [] };
+
+    const parents: { id: string; member: FamilyMember }[] = [];
+    const spouses: { id: string; member: FamilyMember }[] = [];
+    const children: { id: string; member: FamilyMember }[] = [];
+    const siblings: { id: string; member: FamilyMember }[] = [];
+
+    relationships.forEach((rel) => {
+      if (rel.fromMemberId === editingMemberId) {
+        const relatedMember = allMembers.find((m) => m.id === rel.toMemberId);
+        if (!relatedMember) return;
+
+        switch (rel.type) {
+          case 'parent':
+            parents.push({ id: rel.id, member: relatedMember });
+            break;
+          case 'spouse':
+            spouses.push({ id: rel.id, member: relatedMember });
+            break;
+          case 'child':
+            children.push({ id: rel.id, member: relatedMember });
+            break;
+          case 'sibling':
+            siblings.push({ id: rel.id, member: relatedMember });
+            break;
+        }
+      }
+    });
+
+    return { parents, spouses, children, siblings };
+  };
+
+  const memberRelationships = getMemberRelationships();
 
   const requestPermissions = async () => {
     const cameraPermission = await ImagePicker.requestCameraPermissionsAsync();
@@ -199,8 +249,18 @@ export default function AddMemberForm({ onSave, onCancel, initialData }: AddMemb
   };
 
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-      <View style={styles.content}>
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
+    >
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={styles.content}>
         <Text style={styles.title}>Add Family Member</Text>
 
         {/* Photo Section */}
@@ -284,6 +344,154 @@ export default function AddMemberForm({ onSave, onCancel, initialData }: AddMemb
           />
         </View>
 
+        {/* Relationships Section (only in edit mode) */}
+        {editingMemberId && onRemoveRelationship && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Relationships</Text>
+
+            {/* Parents */}
+            {memberRelationships.parents.length > 0 && (
+              <View style={styles.relationshipGroup}>
+                <Text style={styles.relationshipGroupLabel}>Parents</Text>
+                {memberRelationships.parents.map((rel) => (
+                  <View key={rel.id} style={styles.relationshipItem}>
+                    <Text style={styles.relationshipName}>
+                      {rel.member.firstName} {rel.member.lastName}
+                    </Text>
+                    <TouchableOpacity
+                      style={styles.removeButton}
+                      onPress={() => {
+                        Alert.alert(
+                          'Remove Relationship',
+                          `Remove ${rel.member.firstName} ${rel.member.lastName} as parent?`,
+                          [
+                            { text: 'Cancel', style: 'cancel' },
+                            {
+                              text: 'Remove',
+                              style: 'destructive',
+                              onPress: () => onRemoveRelationship(rel.id),
+                            },
+                          ]
+                        );
+                      }}
+                    >
+                      <Feather name="x" size={20} color={Colors.richWalnut} />
+                    </TouchableOpacity>
+                  </View>
+                ))}
+              </View>
+            )}
+
+            {/* Spouses */}
+            {memberRelationships.spouses.length > 0 && (
+              <View style={styles.relationshipGroup}>
+                <Text style={styles.relationshipGroupLabel}>Spouse(s)</Text>
+                {memberRelationships.spouses.map((rel) => (
+                  <View key={rel.id} style={styles.relationshipItem}>
+                    <Text style={styles.relationshipName}>
+                      {rel.member.firstName} {rel.member.lastName}
+                    </Text>
+                    <TouchableOpacity
+                      style={styles.removeButton}
+                      onPress={() => {
+                        Alert.alert(
+                          'Remove Relationship',
+                          `Remove ${rel.member.firstName} ${rel.member.lastName} as spouse?`,
+                          [
+                            { text: 'Cancel', style: 'cancel' },
+                            {
+                              text: 'Remove',
+                              style: 'destructive',
+                              onPress: () => onRemoveRelationship(rel.id),
+                            },
+                          ]
+                        );
+                      }}
+                    >
+                      <Feather name="x" size={20} color={Colors.richWalnut} />
+                    </TouchableOpacity>
+                  </View>
+                ))}
+              </View>
+            )}
+
+            {/* Children */}
+            {memberRelationships.children.length > 0 && (
+              <View style={styles.relationshipGroup}>
+                <Text style={styles.relationshipGroupLabel}>Children</Text>
+                {memberRelationships.children.map((rel) => (
+                  <View key={rel.id} style={styles.relationshipItem}>
+                    <Text style={styles.relationshipName}>
+                      {rel.member.firstName} {rel.member.lastName}
+                    </Text>
+                    <TouchableOpacity
+                      style={styles.removeButton}
+                      onPress={() => {
+                        Alert.alert(
+                          'Remove Relationship',
+                          `Remove ${rel.member.firstName} ${rel.member.lastName} as child?`,
+                          [
+                            { text: 'Cancel', style: 'cancel' },
+                            {
+                              text: 'Remove',
+                              style: 'destructive',
+                              onPress: () => onRemoveRelationship(rel.id),
+                            },
+                          ]
+                        );
+                      }}
+                    >
+                      <Feather name="x" size={20} color={Colors.richWalnut} />
+                    </TouchableOpacity>
+                  </View>
+                ))}
+              </View>
+            )}
+
+            {/* Siblings */}
+            {memberRelationships.siblings.length > 0 && (
+              <View style={styles.relationshipGroup}>
+                <Text style={styles.relationshipGroupLabel}>Siblings</Text>
+                {memberRelationships.siblings.map((rel) => (
+                  <View key={rel.id} style={styles.relationshipItem}>
+                    <Text style={styles.relationshipName}>
+                      {rel.member.firstName} {rel.member.lastName}
+                    </Text>
+                    <TouchableOpacity
+                      style={styles.removeButton}
+                      onPress={() => {
+                        Alert.alert(
+                          'Remove Relationship',
+                          `Remove ${rel.member.firstName} ${rel.member.lastName} as sibling?`,
+                          [
+                            { text: 'Cancel', style: 'cancel' },
+                            {
+                              text: 'Remove',
+                              style: 'destructive',
+                              onPress: () => onRemoveRelationship(rel.id),
+                            },
+                          ]
+                        );
+                      }}
+                    >
+                      <Feather name="x" size={20} color={Colors.richWalnut} />
+                    </TouchableOpacity>
+                  </View>
+                ))}
+              </View>
+            )}
+
+            {memberRelationships.parents.length === 0 &&
+              memberRelationships.spouses.length === 0 &&
+              memberRelationships.children.length === 0 &&
+              memberRelationships.siblings.length === 0 && (
+                <Text style={styles.noRelationships}>
+                  No relationships yet. Tap &quot;Add Relationship&quot; from the menu to connect this person.
+                </Text>
+              )}
+          </View>
+        )}
+
         {/* Buttons */}
         <View style={styles.buttonContainer}>
           <TouchableOpacity
@@ -304,8 +512,9 @@ export default function AddMemberForm({ onSave, onCancel, initialData }: AddMemb
             />
           </View>
         </View>
-      </View>
-    </ScrollView>
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -313,6 +522,13 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.background,
+  },
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    paddingBottom: Spacing.xxl,
   },
   content: {
     padding: Spacing.lg,
@@ -392,5 +608,54 @@ const styles = StyleSheet.create({
   },
   buttonSpacer: {
     width: Spacing.md,
+  },
+  sectionTitle: {
+    fontSize: Typography.heading3,
+    fontWeight: Typography.bold,
+    color: Colors.primaryGreen,
+    marginBottom: Spacing.md,
+  },
+  relationshipGroup: {
+    marginBottom: Spacing.md,
+  },
+  relationshipGroupLabel: {
+    fontSize: Typography.caption,
+    fontWeight: Typography.semibold,
+    color: Colors.textSecondary,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+    marginBottom: Spacing.sm,
+  },
+  relationshipItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: Colors.cardBackground,
+    borderRadius: BorderRadius.sm,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    padding: Spacing.md,
+    marginBottom: Spacing.xs,
+  },
+  relationshipName: {
+    fontSize: Typography.body,
+    color: Colors.textPrimary,
+    fontWeight: Typography.medium,
+    flex: 1,
+  },
+  removeButton: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: Colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  noRelationships: {
+    fontSize: Typography.caption,
+    color: Colors.textSecondary,
+    textAlign: 'center',
+    fontStyle: 'italic',
+    paddingVertical: Spacing.md,
   },
 });

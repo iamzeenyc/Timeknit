@@ -179,6 +179,30 @@ export default function FamilyTreeScreen() {
     );
   };
 
+  const handleRemoveRelationship = (relationshipId: string) => {
+    // Find the relationship to determine if we need to remove reciprocal
+    const relationship = relationships.find((r) => r.id === relationshipId);
+    if (!relationship) return;
+
+    // For spouse and sibling relationships, we need to remove both directions
+    if (relationship.type === 'spouse' || relationship.type === 'sibling') {
+      setRelationships((prev) =>
+        prev.filter(
+          (r) =>
+            r.id !== relationshipId &&
+            !(
+              r.fromMemberId === relationship.toMemberId &&
+              r.toMemberId === relationship.fromMemberId &&
+              r.type === relationship.type
+            )
+        )
+      );
+    } else {
+      // For parent/child, just remove the single relationship
+      setRelationships((prev) => prev.filter((r) => r.id !== relationshipId));
+    }
+  };
+
   const handleStartFamilyTree = () => {
     setShowAddMemberModal(true);
   };
@@ -295,6 +319,10 @@ export default function FamilyTreeScreen() {
                   }
                 : undefined
             }
+            editingMemberId={editingMember?.id}
+            allMembers={members}
+            relationships={relationships}
+            onRemoveRelationship={handleRemoveRelationship}
           />
         </SafeAreaView>
       </Modal>

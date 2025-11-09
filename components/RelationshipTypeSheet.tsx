@@ -24,31 +24,26 @@ interface RelationshipTypeSheetProps {
 const RELATIONSHIP_OPTIONS: {
   type: RelationshipType;
   label: string;
-  icon: string;
   description: string;
 }[] = [
   {
     type: 'parent',
     label: 'Add Parent',
-    icon: '👪',
     description: 'Add a mother or father',
   },
   {
     type: 'spouse',
     label: 'Add Spouse',
-    icon: '💑',
     description: 'Add a husband or wife',
   },
   {
     type: 'child',
     label: 'Add Child',
-    icon: '👶',
     description: 'Add a son or daughter',
   },
   {
     type: 'sibling',
     label: 'Add Sibling',
-    icon: '👫',
     description: 'Add a brother or sister',
   },
 ];
@@ -86,7 +81,6 @@ export default function RelationshipTypeSheet({
                 onPress={() => onSelect(option.type)}
                 activeOpacity={0.7}
               >
-                <Text style={styles.optionIcon}>{option.icon}</Text>
                 <View style={styles.optionContent}>
                   <Text style={styles.optionLabel}>{option.label}</Text>
                   <Text style={styles.optionDescription}>
@@ -157,10 +151,8 @@ const styles = StyleSheet.create({
     borderRadius: BorderRadius.md,
     marginBottom: Spacing.sm,
     backgroundColor: Colors.background,
-  },
-  optionIcon: {
-    fontSize: 32,
-    marginRight: Spacing.md,
+    borderWidth: 1,
+    borderColor: Colors.border,
   },
   optionContent: {
     flex: 1,
